@@ -37,6 +37,7 @@ covers only what is specific to this project.
 | **Credential** | `C:\DataScienceProject\_secrets\canadaquota-github.token` — outside every repo |
 | **Publishes to** | The same GitHub repo and the same `latest` release as before. **Laura's `download_latest.bat` is unchanged.** |
 | **Watched by** | `.github/workflows/data-freshness-watchdog.yml`, running on GitHub |
+| **Second task (since 2026-11-27)** | `MEPS Canada TRQ Daily Snapshot`, **daily 18:30 local**, `SYSTEM`. Saves the official files only; never publishes. See [The daily snapshot](#the-daily-snapshot-run-out-prototype) |
 
 > ⚠️ **`python` on this server is NOT this project's Python.** Three interpreters
 > coexist and bare `python` / `py` both resolve to **3.13.1**. Always use the
@@ -422,6 +423,38 @@ software, which is why it needed no installation notice.
 
 Keep the bundle in `C:\DataScienceProject\_installers\` so the deployment is
 reproducible.
+
+---
+
+## The daily snapshot (run-out prototype)
+
+Laura asked (2026-10-30) when each quota is likely to reach 100%, and how a
+quarter fills before and after it starts. Weekly readings are too coarse for
+that, so a second, separate task saves the official files every day.
+
+| | |
+|---|---|
+| **Task** | `MEPS Canada TRQ Daily Snapshot`, daily 18:30 local (StartBoundary has no UTC offset, so it stays 18:30 in summer), `SYSTEM` |
+| **Runs** | `cmd.exe /c venv\Scripts\python.exe -B tools\daily_snapshot.py >> logs\daily-snapshot.log 2>&1` |
+| **Writes** | `C:\DataScienceProject\_data\canadaquota\snapshots\YYYY-MM-DD\`: `landing.html`, each official CSV byte for byte, and `meta.json` (one entry per run: URL, Last-Modified, ETag, size, SHA-256, quarter dates, parse check, errors) |
+| **Never** | Touches the workbook, commits, pushes, or writes inside this repository. The Monday guard cannot be tripped by it: `logs/` and `__pycache__/` are git-ignored, and `-B` writes no `.pyc` anyway |
+| **Looks ahead** | It also asks the landing page for the report covering *today + 15 days*: permits may be requested 15 days before entry (Notice 1163 §4.2.2), so next quarter's file is saved as soon as it is listed |
+| **Fails** | Exit 1 only when the current quarter's CSVs could not be saved; Task Scheduler then retries twice, 15 minutes apart. A failed look-ahead is recorded in `meta.json` and does not fail the run |
+| **Arm / re-arm** | `tools\register-daily-snapshot-task.ps1` (`-Force` replaces) |
+| **Roll back** | `Unregister-ScheduledTask -TaskName "MEPS Canada TRQ Daily Snapshot" -Confirm:$false`. Saved files stay |
+
+Raw files, not parsed numbers, are kept so that history can be recomputed if
+the parser is ever wrong again (known-issues Bug 5).
+
+**Nothing alerts on a failure yet.** Check `Last Result` in
+`schtasks /query /tn "MEPS Canada TRQ Daily Snapshot" /v /fo list`, the tail of
+`logs\daily-snapshot.log`, or the newest folder's `meta.json`.
+
+The estimates themselves are built by hand for now:
+`tools\build_runout_preview.py` (draft workbook under
+`C:\DataScienceProject\_data\canadaquota\preview\`) and
+`tools\backtest_runout.py` (re-runs the rules on finished quarters against the
+official final CSVs, which it keeps in `..\archive\`).
 
 ---
 

@@ -9,6 +9,13 @@ session notes is worse than none.
 Written 2026-10-20, from a session running on the server itself, which fixed
 the four-week outage described below (known-issues Bug 5).
 
+**Added 2026-11-27, not a full rewrite:** a second scheduled task,
+`MEPS Canada TRQ Daily Snapshot` (daily 18:30 local, `SYSTEM`), now saves the
+official files to `C:\DataScienceProject\_data\canadaquota\snapshots\` for the
+run-out estimate prototype (`runout.py`). It never publishes; see "The daily
+snapshot" in `docs/SERVER_DEPLOYMENT.md`. Some status rows below predate the
+2026-10-20 deployment: every Monday run since then has committed (see `git log`).
+
 ---
 
 ## If you are a fresh session running ON the server, read this part

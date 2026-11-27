@@ -24,7 +24,12 @@ GitHub Release.
 
 ## Current status
 
-- **Latest meaningful change (2026-10-20): parser fix for a source format
+- **2026-11-27: run-out estimate prototype and a daily snapshot task.** A
+  second scheduled task saves the official files every day, outside the
+  repository; it never touches the workbook or publishes anything. The Monday
+  run is unchanged. See "The daily snapshot" in
+  [docs/SERVER_DEPLOYMENT.md](docs/SERVER_DEPLOYMENT.md).
+- **Previous meaningful change (2026-10-20): parser fix for a source format
   change.** From 2026-09-28 the government CSVs carry quoted line breaks in
   their title row, which made every weekly run fail until the parser was
   changed to count CSV records instead of physical lines. Four weekly columns
@@ -190,11 +195,14 @@ source, not just the script's output:
 | `tools/check_freshness.py` | Reads the newest dated column out of the workbook. Used by the task and the watchdog. |
 | `tools/set-github-token.ps1`, `tools/git-askpass.cmd` | Store and supply the push credential without it touching a command line or `.git/config`. |
 | `tools/assert-inert.ps1` | Asserts the server copy is inert (or, with `-PostCutover`, correctly live). |
+| `runout.py` | Run-out estimate rules (prototype): used up / held at a country cap / estimated run-out date, per Notice 1163. Reads only. |
+| `tools/daily_snapshot.py`, `tools/register-daily-snapshot-task.ps1` | Daily raw copy of the official files, outside the repo (second task, since 2026-11-27; never publishes). |
+| `tools/build_runout_preview.py`, `tools/backtest_runout.py` | Draft run-out workbook for Laura, and a backtest of the rules on finished quarters. Run by hand. |
 | `.github/workflows/weekly_scrape.yml` | **Schedule disabled 2026-08.** Kept as the emergency fallback via `workflow_dispatch`. |
 | `.github/workflows/data-freshness-watchdog.yml` | External heartbeat — alerts if the workbook stops advancing. Replaces GitHub's failure email. |
 | `.github/workflows/retry_on_failure.yml` | Auto re-run on a fresh runner when a **dispatched** fallback run fails (IP-block mitigation, capped at 2 retries). |
 | `.github/workflows/tests.yml` | Runs the offline test suite on every push/PR. |
-| `tests/` | pytest suite: parser (incl. real captured fixtures), writer invariants, discovery. |
+| `tests/` | pytest suite: parser (incl. real captured fixtures), writer invariants, discovery, run-out rules. |
 | `data/canada_trq_tracker.xlsx` | Output (committed; also published to Release). |
 | `enduser/guide.html` | End-user usage guide. |
 | `enduser/download_latest.bat` | End-user one-click downloader (pulls the Release). |
